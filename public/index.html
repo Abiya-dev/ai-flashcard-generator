@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Flashcard Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0f0e1a;
+  --ink2:#3d3a52;
+  --ink3:#7c78a0;
+  --ink4:#b8b4d4;
+  --bg:#f6f5ff;
+  --surface:#ffffff;
+  --border:#e8e5f8;
+  --border2:#d4d0f0;
+  --v:#5c4ef5;
+  --v2:#7b6ef8;
+  --v-bg:#edeaff;
+  --v-dark:#3f30d4;
+  --teal:#0b9481;
+  --teal-bg:#e0faf4;
+  --teal-bdr:#8fe8d8;
+  --amber:#b86a00;
+  --amber-bg:#fff8e8;
+  --amber-bdr:#f5d07a;
+  --red:#c62828;
+  --red-bg:#fff0f0;
+  --green:#1a7a3c;
+  --green-bg:#edfaf3;
+  --green-bdr:#86e0b0;
+  --r:14px;--r-sm:9px;--r-xs:6px;
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;font-size:14px}
+ 
+/* HEADER */
+.hdr{background:var(--surface);border-bottom:1px solid var(--border);padding:.9rem 2rem;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.hdr-l{display:flex;align-items:center;gap:11px}
+.logo-wrap{width:36px;height:36px;background:var(--v);border-radius:10px;display:flex;align-items:center;justify-content:center}
+.logo-wrap svg{color:#fff}
+.app-name{font-family:'Syne',sans-serif;font-size:17px;font-weight:800;color:var(--ink);letter-spacing:-.4px}
+.app-tagline{font-size:11px;color:var(--ink3);margin-top:1px}
+.hdr-badge{font-size:11px;font-weight:600;padding:4px 11px;border-radius:999px;background:var(--v-bg);color:var(--v);border:1px solid #cdc8f5}
+ 
+/* HERO STRIP */
+.hero{background:var(--v);padding:2rem 2rem 1.8rem;text-align:center}
+.hero h2{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;color:#fff;letter-spacing:-.5px;margin-bottom:6px}
+.hero p{font-size:13px;color:rgba(255,255,255,.72);max-width:480px;margin:0 auto;line-height:1.7}
+.stat-row{display:flex;justify-content:center;gap:2rem;margin-top:1.4rem}
+.stat{text-align:center}
+.stat-n{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:#fff}
+.stat-l{font-size:11px;color:rgba(255,255,255,.6);margin-top:1px}
+ 
+/* LAYOUT */
+.wrap{max-width:1180px;margin:2rem auto;padding:0 1.5rem 3rem;display:grid;grid-template-columns:400px 1fr;gap:1.5rem;align-items:start}
+@media(max-width:880px){.wrap{grid-template-columns:1fr}}
+ 
+/* CARD */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.card-hdr{padding:.9rem 1.2rem;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;background:#faf9ff}
+.card-hdr-icon{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.card-hdr h3{font-size:13px;font-weight:600;color:var(--ink)}
+.card-body{padding:1.2rem}
+ 
+/* SEGMENTED TAB */
+.seg{display:flex;background:#f0eeff;border-radius:8px;padding:3px;margin-bottom:1.1rem;gap:3px}
+.seg-btn{flex:1;padding:7px;font-size:12px;font-weight:600;color:var(--ink3);border:none;background:none;cursor:pointer;border-radius:6px;font-family:'Inter',sans-serif;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px}
+.seg-btn.on{background:var(--surface);color:var(--v);box-shadow:0 1px 5px rgba(92,78,245,.18)}
+.seg-btn:hover:not(.on){color:var(--ink)}
+.tab-pane{display:none}.tab-pane.on{display:block}
+ 
+/* TEXTAREA */
+textarea{width:100%;min-height:180px;padding:11px 13px;font-size:13px;font-family:'Inter',sans-serif;border:1.5px solid var(--border);border-radius:var(--r-sm);background:#faf9ff;color:var(--ink);resize:vertical;line-height:1.7;outline:none;transition:border-color .15s}
+textarea:focus{border-color:var(--v);background:#fff}
+textarea::placeholder{color:var(--ink4)}
+ 
+/* CHAR COUNTER */
+.char-wrap{text-align:right;font-size:11px;color:var(--ink4);margin-top:4px}
+ 
+/* UPLOAD ZONE */
+.drop-zone{border:2px dashed var(--border2);border-radius:var(--r-sm);padding:2rem 1rem;text-align:center;cursor:pointer;transition:all .2s;background:#faf9ff;position:relative}
+.drop-zone:hover,.drop-zone.over{border-color:var(--v);background:var(--v-bg)}
+.drop-zone input{display:none}
+.drop-icon{width:46px;height:46px;background:var(--v-bg);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px}
+.drop-icon svg{color:var(--v)}
+.drop-title{font-size:13px;font-weight:600;color:var(--ink);margin-bottom:4px}
+.drop-sub{font-size:12px;color:var(--ink3);line-height:1.6}
+.fmt-row{display:flex;gap:5px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.fmt{font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--border2);color:var(--ink3);letter-spacing:.4px}
+.file-ok{display:none;align-items:center;gap:8px;margin-top:10px;padding:9px 12px;background:var(--green-bg);border:1px solid var(--green-bdr);border-radius:var(--r-sm);font-size:12px;color:var(--green);font-weight:500}
+.file-ok svg{flex-shrink:0}
+ 
+/* GENERATE BUTTONS */
+.gen-stack{display:flex;flex-direction:column;gap:8px;margin-top:1.1rem}
+.btn-gen-all{width:100%;padding:12px;font-size:13px;font-weight:700;font-family:'Inter',sans-serif;border:none;border-radius:var(--r-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;transition:all .18s;background:var(--v);color:#fff;letter-spacing:-.1px}
+.btn-gen-all:hover:not(:disabled){background:var(--v-dark);transform:translateY(-1px)}
+.btn-gen-all:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-sub{padding:9px;font-size:12px;font-weight:600;font-family:'Inter',sans-serif;border-radius:var(--r-sm);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s;border:1.5px solid}
+.btn-sub:disabled{opacity:.45;cursor:not-allowed}
+.btn-fc{background:var(--v-bg);color:var(--v);border-color:#cdc8f5}.btn-fc:hover:not(:disabled){background:#e0dbff}
+.btn-kc{background:var(--teal-bg);color:var(--teal);border-color:var(--teal-bdr)}.btn-kc:hover:not(:disabled){background:#c0f5ea}
+.btn-rv{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-bdr);width:100%}.btn-rv:hover:not(:disabled){background:#ffefc0}
+ 
+/* STATUS */
+.status{display:none;align-items:center;gap:10px;padding:11px 13px;background:var(--v-bg);border:1px solid #cdc8f5;border-radius:var(--r-sm);font-size:13px;color:var(--v);font-weight:500;margin-top:.9rem}
+.err{display:none;padding:10px 13px;background:var(--red-bg);border:1px solid #f5a5a5;border-radius:var(--r-sm);font-size:13px;color:var(--red);margin-top:.9rem}
+.spin{width:14px;height:14px;border:2px solid #cdc8f5;border-top-color:var(--v);border-radius:50%;animation:spin .7s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+ 
+/* RESULTS AREA */
+.results{display:flex;flex-direction:column;gap:1.2rem}
+ 
+/* EMPTY STATE */
+.empty{padding:3.5rem 1rem;text-align:center}
+.empty-icon{width:56px;height:56px;background:var(--v-bg);border-radius:16px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+.empty-title{font-size:15px;font-weight:600;color:var(--ink);margin-bottom:6px}
+.empty-sub{font-size:13px;color:var(--ink3);line-height:1.7}
+.empty-hint{margin-top:12px;font-size:11px;color:var(--ink4);display:flex;align-items:center;justify-content:center;gap:5px}
+ 
+/* RESULT SECTION */
+.sec{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;display:none}
+.sec.show{display:block}
+.sec-hdr{padding:.85rem 1.2rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:#faf9ff}
+.sec-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink)}
+.pill{font-size:10px;font-weight:700;padding:2px 9px;border-radius:999px;border:1px solid}
+.pill-v{background:var(--v-bg);color:var(--v);border-color:#cdc8f5}
+.pill-t{background:var(--teal-bg);color:var(--teal);border-color:var(--teal-bdr)}
+.pill-a{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-bdr)}
+.btn-cp{padding:5px 10px;font-size:11px;font-weight:500;font-family:'Inter',sans-serif;border:1px solid var(--border);border-radius:var(--r-xs);background:var(--surface);color:var(--ink3);cursor:pointer;display:flex;align-items:center;gap:4px;transition:all .15s}
+.btn-cp:hover{background:var(--v-bg);color:var(--v);border-color:#cdc8f5}
+.sec-body{padding:1.1rem 1.2rem}
+ 
+/* FLIP CARDS */
+.hint-row{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink4);margin-bottom:12px}
+.fc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:11px}
+.fc{height:148px;cursor:pointer;perspective:900px;user-select:none}
+.fc-in{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.4,0,.2,1)}
+.fc.flipped .fc-in{transform:rotateY(180deg)}
+.fc-f,.fc-b{position:absolute;inset:0;border-radius:var(--r-sm);padding:13px 15px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;justify-content:space-between;border:1.5px solid}
+.fc-f{background:#faf9ff;border-color:var(--border2)}
+.fc-b{background:var(--teal-bg);border-color:var(--teal-bdr);transform:rotateY(180deg)}
+.fc-tag{font-size:9px;font-weight:800;letter-spacing:.7px;text-transform:uppercase}
+.fc-f .fc-tag{color:var(--v);opacity:.8}
+.fc-b .fc-tag{color:var(--teal)}
+.fc-q{font-size:12.5px;font-weight:600;color:var(--ink);line-height:1.5;flex:1;display:flex;align-items:center;margin:7px 0 5px}
+.fc-a{font-size:12.5px;color:#0d6158;line-height:1.5;flex:1;display:flex;align-items:center;margin:7px 0 5px}
+.fc-meta{display:flex;justify-content:space-between;align-items:center}
+.fc-num{font-size:10px;font-weight:700;color:var(--v);opacity:.45}
+.fc-tip{font-size:10px;color:var(--ink4)}
+.fc-b .fc-tip{color:var(--teal);opacity:.7}
+ 
+/* KEY CONCEPTS */
+.kc-list{display:flex;flex-direction:column}
+.kc-row{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--border);align-items:flex-start}
+.kc-row:last-child{border-bottom:none}
+.kc-term{font-size:12.5px;font-weight:600;color:var(--v);min-width:110px;max-width:130px;line-height:1.5;flex-shrink:0}
+.kc-def{font-size:12.5px;color:var(--ink2);line-height:1.65;flex:1}
+ 
+/* REVISION CARDS */
+.rv-list{display:flex;flex-direction:column;gap:8px}
+.rv-item{display:flex;gap:10px;padding:10px 13px;background:var(--amber-bg);border:1px solid var(--amber-bdr);border-radius:var(--r-sm);align-items:flex-start}
+.rv-n{font-size:10px;font-weight:800;min-width:20px;height:20px;background:#fef3c7;border:1px solid var(--amber-bdr);border-radius:5px;display:flex;align-items:center;justify-content:center;color:var(--amber);flex-shrink:0;margin-top:1px}
+.rv-text{font-size:12.5px;color:#7c4a00;line-height:1.6}
+ 
+/* EXPORT BAR */
+.export-bar{display:flex;gap:7px;padding:1rem 1.2rem;border-top:1px solid var(--border);background:#faf9ff}
+.btn-exp{flex:1;padding:8px;font-size:11.5px;font-weight:500;font-family:'Inter',sans-serif;border:1.5px solid var(--border);border-radius:7px;background:var(--surface);color:var(--ink2);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;transition:all .15s}
+.btn-exp:hover{background:var(--v-bg);border-color:#cdc8f5;color:var(--v)}
+ 
+/* TOAST */
+.toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:#fff;font-size:12.5px;font-weight:500;padding:10px 16px;border-radius:9px;display:flex;align-items:center;gap:8px;transform:translateY(16px);opacity:0;transition:all .22s;pointer-events:none;z-index:999}
+.toast.show{transform:translateY(0);opacity:1}
+.t-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;flex-shrink:0}
+ 
+/* PROGRESS BAR (inside status) */
+.prog-wrap{flex:1;height:4px;background:#ddd8fa;border-radius:2px;overflow:hidden}
+.prog-bar{height:100%;background:var(--v);border-radius:2px;width:0%;transition:width .4s}
+</style>
+</head>
+<body>
+ 
+<div class="hdr">
+  <div class="hdr-l">
+    <div class="logo-wrap">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    <div>
+      <div class="app-name">AI Flashcard Generator</div>
+      <div class="app-tagline">Turn any lesson into smart study material</div>
+    </div>
+  </div>
+  <div class="hdr-badge">Powered by Groq AI</div>
+</div>
+ 
+<div class="hero">
+  <h2>AI Flashcard Generator</h2>
+  <p>Paste notes, upload a PDF or DOCX, and get flashcards, key concepts and revision cards in seconds.</p>
+  <div class="stat-row">
+    <div class="stat"><div class="stat-n">10+</div><div class="stat-l">Flashcards</div></div>
+    <div class="stat"><div class="stat-n">6+</div><div class="stat-l">Key concepts</div></div>
+    <div class="stat"><div class="stat-n">6+</div><div class="stat-l">Revision points</div></div>
+  </div>
+</div>
+ 
+<div class="wrap">
+ 
+  <!-- INPUT COLUMN -->
+  <div>
+    <div class="card">
+      <div class="card-hdr">
+        <div class="card-hdr-icon" style="background:var(--v-bg)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5c4ef5" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        </div>
+        <h3>Lesson content</h3>
+      </div>
+      <div class="card-body">
+ 
+        <div class="seg">
+          <button class="seg-btn on" onclick="setTab('paste',this)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Paste text
+          </button>
+          <button class="seg-btn" onclick="setTab('upload',this)">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Upload file
+          </button>
+        </div>
+ 
+        <div class="tab-pane on" id="pane-paste">
+          <textarea id="lessonText" placeholder="Paste your notes, textbook content or any lesson material here…" oninput="updateChar()"></textarea>
+          <div class="char-wrap"><span id="charCount">0</span> characters</div>
+        </div>
+ 
+        <div class="tab-pane" id="pane-upload">
+          <div class="drop-zone" id="dropZone"
+               ondragover="doDragOver(event)" ondragleave="doDragLeave()" ondrop="doDrop(event)"
+               onclick="document.getElementById('fi').click()">
+            <div class="drop-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <div class="drop-title">Click to upload or drag & drop</div>
+            <div class="drop-sub">Your file stays private and is deleted after processing</div>
+            <div class="fmt-row">
+              <span class="fmt">PDF</span>
+              <span class="fmt">DOCX</span>
+              <span class="fmt">TXT</span>
+              <span class="fmt">MD</span>
+            </div>
+            <input type="file" id="fi" accept=".txt,.md,.pdf,.docx" onchange="onFileChange(event)"/>
+          </div>
+          <div class="file-ok" id="fileOk">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span id="fileName">—</span>
+          </div>
+        </div>
+ 
+        <div class="gen-stack">
+          <button class="btn-gen-all" id="btnAll" onclick="genAll()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Generate all study materials
+          </button>
+          <div class="btn-row">
+            <button class="btn-sub btn-fc" onclick="genOne('flashcards')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+              Flashcards
+            </button>
+            <button class="btn-sub btn-kc" onclick="genOne('concepts')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+              Key concepts
+            </button>
+          </div>
+          <button class="btn-sub btn-rv" onclick="genOne('revision')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            Revision cards only
+          </button>
+        </div>
+ 
+        <div class="status" id="statusBox">
+          <div class="spin"></div>
+          <span id="statusMsg">Generating with Groq AI…</span>
+          <div class="prog-wrap"><div class="prog-bar" id="progBar"></div></div>
+        </div>
+        <div class="err" id="errBox"></div>
+ 
+      </div>
+    </div>
+  </div>
+ 
+  <!-- RESULTS COLUMN -->
+  <div class="results" id="results">
+ 
+    <div class="card" id="emptyCard">
+      <div class="empty">
+        <div class="empty-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#5c4ef5" stroke-width="1.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+        </div>
+        <div class="empty-title">No results yet</div>
+        <div class="empty-sub">Add your lesson content on the left,<br/>then click a generate button.</div>
+        <div class="empty-hint">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Flashcards are interactive — click any card to flip it
+        </div>
+      </div>
+    </div>
+ 
+    <!-- FLASHCARDS -->
+    <div class="sec" id="sec-fc">
+      <div class="sec-hdr">
+        <div class="sec-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#5c4ef5" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/></svg>
+          Flashcards
+          <span class="pill pill-v" id="fc-pill"></span>
+        </div>
+        <button class="btn-cp" onclick="cpSection('fc')">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy
+        </button>
+      </div>
+      <div class="sec-body">
+        <div class="hint-row">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 15l6 6m-11-4a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>
+          Click any card to reveal the answer
+        </div>
+        <div class="fc-grid" id="fc-out"></div>
+      </div>
+    </div>
+ 
+    <!-- KEY CONCEPTS -->
+    <div class="sec" id="sec-kc">
+      <div class="sec-hdr">
+        <div class="sec-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0b9481" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Key concepts
+          <span class="pill pill-t" id="kc-pill"></span>
+        </div>
+        <button class="btn-cp" onclick="cpSection('kc')">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy
+        </button>
+      </div>
+      <div class="sec-body">
+        <div class="kc-list" id="kc-out"></div>
+      </div>
+    </div>
+ 
+    <!-- REVISION -->
+    <div class="sec" id="sec-rv">
+      <div class="sec-hdr">
+        <div class="sec-title">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#b86a00" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          Revision cards
+          <span class="pill pill-a" id="rv-pill"></span>
+        </div>
+        <button class="btn-cp" onclick="cpSection('rv')">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy
+        </button>
+      </div>
+      <div class="sec-body">
+        <div class="rv-list" id="rv-out"></div>
+      </div>
+    </div>
+ 
+    <!-- EXPORT -->
+    <div class="card" id="exportCard" style="display:none">
+      <div class="export-bar">
+        <button class="btn-exp" onclick="dlJSON()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download JSON
+        </button>
+        <button class="btn-exp" onclick="dlTXT()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Download TXT
+        </button>
+        <button class="btn-exp" onclick="cpAll()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          Copy all
+        </button>
+      </div>
+    </div>
+ 
+  </div>
+</div>
+ 
+<div class="toast" id="toast"><div class="t-dot"></div><span id="toastTxt">Copied!</span></div>
+ 
+<script>
+let data={},activeTab='paste',selFile=null;
+ 
+function setTab(t,el){
+  activeTab=t;
+  document.querySelectorAll('.seg-btn').forEach(b=>b.classList.remove('on'));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('on'));
+  el.classList.add('on');
+  document.getElementById('pane-'+t).classList.add('on');
+}
+function updateChar(){
+  document.getElementById('charCount').textContent=document.getElementById('lessonText').value.length;
+}
+function doDragOver(e){e.preventDefault();document.getElementById('dropZone').classList.add('over')}
+function doDragLeave(){document.getElementById('dropZone').classList.remove('over')}
+function doDrop(e){e.preventDefault();doDragLeave();const f=e.dataTransfer.files[0];if(f)setFile(f)}
+function onFileChange(e){const f=e.target.files[0];if(f)setFile(f)}
+function setFile(f){
+  selFile=f;
+  document.getElementById('fileName').textContent=f.name;
+  document.getElementById('fileOk').style.display='flex';
+}
+function buildFD(){
+  const fd=new FormData();
+  if(activeTab==='upload'&&selFile){fd.append('file',selFile)}
+  else{
+    const t=document.getElementById('lessonText').value.trim();
+    if(!t)throw new Error('Please paste some lesson content first.');
+    fd.append('text',t);
+  }
+  return fd;
+}
+function animProg(){
+  const bar=document.getElementById('progBar');
+  let w=0;
+  bar.style.width='0%';
+  const iv=setInterval(()=>{
+    w=Math.min(w+(Math.random()*8),88);
+    bar.style.width=w+'%';
+    if(w>=88)clearInterval(iv);
+  },300);
+  return iv;
+}
+async function genAll(){await doGen('/api/generate-all',['fc','kc','rv'])}
+async function genOne(t){
+  const map={flashcards:['fc'],concepts:['kc'],revision:['rv']};
+  const ep={flashcards:'/api/flashcards',concepts:'/api/concepts',revision:'/api/revision'};
+  await doGen(ep[t],map[t]);
+}
+async function doGen(ep,secs){
+  document.getElementById('errBox').style.display='none';
+  let fd;try{fd=buildFD()}catch(e){showErr(e.message);return}
+  setLoading(true);
+  const iv=animProg();
+  try{
+    const r=await fetch(ep,{method:'POST',body:fd});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error||'Server error');
+    if(d.flashcards)data.flashcards=d.flashcards;
+    if(d.key_concepts)data.key_concepts=d.key_concepts;
+    if(d.revision_cards)data.revision_cards=d.revision_cards;
+    clearInterval(iv);
+    document.getElementById('progBar').style.width='100%';
+    setTimeout(()=>render(secs,d),300);
+  }catch(e){
+    clearInterval(iv);
+    showErr('Error: '+e.message);
+  }finally{
+    setLoading(false);
+  }
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function render(secs,d){
+  document.getElementById('emptyCard').style.display='none';
+  if(secs.includes('fc')&&d.flashcards){
+    document.getElementById('fc-pill').textContent=d.flashcards.length+' cards';
+    document.getElementById('fc-out').innerHTML=d.flashcards.map((c,i)=>`
+      <div class="fc" onclick="this.classList.toggle('flipped')">
+        <div class="fc-in">
+          <div class="fc-f">
+            <div class="fc-tag">Question</div>
+            <div class="fc-q">${esc(c.question)}</div>
+            <div class="fc-meta"><span class="fc-num">#${i+1}</span><span class="fc-tip">tap to flip →</span></div>
+          </div>
+          <div class="fc-b">
+            <div class="fc-tag">Answer</div>
+            <div class="fc-a">${esc(c.answer)}</div>
+            <div class="fc-meta"><span></span><span class="fc-tip">← flip back</span></div>
+          </div>
+        </div>
+      </div>`).join('');
+    document.getElementById('sec-fc').classList.add('show');
+  }
+  if(secs.includes('kc')&&d.key_concepts){
+    document.getElementById('kc-pill').textContent=d.key_concepts.length+' terms';
+    document.getElementById('kc-out').innerHTML=d.key_concepts.map(c=>`
+      <div class="kc-row">
+        <div class="kc-term">${esc(c.term)}</div>
+        <div class="kc-def">${esc(c.definition)}</div>
+      </div>`).join('');
+    document.getElementById('sec-kc').classList.add('show');
+  }
+  if(secs.includes('rv')&&d.revision_cards){
+    document.getElementById('rv-pill').textContent=d.revision_cards.length+' points';
+    document.getElementById('rv-out').innerHTML=d.revision_cards.map((c,i)=>`
+      <div class="rv-item">
+        <div class="rv-n">${i+1}</div>
+        <div class="rv-text">${esc(c.point)}</div>
+      </div>`).join('');
+    document.getElementById('sec-rv').classList.add('show');
+  }
+  document.getElementById('exportCard').style.display='block';
+}
+function setLoading(on){
+  document.getElementById('statusBox').style.display=on?'flex':'none';
+  document.querySelectorAll('.btn-gen-all,.btn-sub').forEach(b=>b.disabled=on);
+}
+function showErr(msg){const e=document.getElementById('errBox');e.textContent=msg;e.style.display='block'}
+function toast(msg){
+  const t=document.getElementById('toast');
+  document.getElementById('toastTxt').textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+function cpSection(type){
+  let txt='';
+  if(type==='fc'&&data.flashcards)
+    txt=data.flashcards.map((c,i)=>`Q${i+1}: ${c.question}\nA:  ${c.answer}`).join('\n\n');
+  else if(type==='kc'&&data.key_concepts)
+    txt=data.key_concepts.map(c=>`${c.term}: ${c.definition}`).join('\n');
+  else if(type==='rv'&&data.revision_cards)
+    txt=data.revision_cards.map((c,i)=>`${i+1}. ${c.point}`).join('\n');
+  if(txt)navigator.clipboard.writeText(txt).then(()=>toast('Copied to clipboard!'));
+}
+function cpAll(){
+  let txt='';
+  if(data.flashcards)txt+='=== FLASHCARDS ===\n\n'+data.flashcards.map((c,i)=>`Q${i+1}: ${c.question}\nA:  ${c.answer}`).join('\n\n')+'\n\n';
+  if(data.key_concepts)txt+='=== KEY CONCEPTS ===\n\n'+data.key_concepts.map(c=>`${c.term}: ${c.definition}`).join('\n')+'\n\n';
+  if(data.revision_cards)txt+='=== REVISION CARDS ===\n\n'+data.revision_cards.map((c,i)=>`${i+1}. ${c.point}`).join('\n');
+  if(txt)navigator.clipboard.writeText(txt).then(()=>toast('All content copied!'));
+}
+function dlJSON(){
+  save(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),'flashcards.json');
+  toast('JSON downloaded!');
+}
+function dlTXT(){
+  let txt='';
+  if(data.flashcards)txt+='=== FLASHCARDS ===\n\n'+data.flashcards.map((c,i)=>`Q${i+1}: ${c.question}\nA:  ${c.answer}`).join('\n\n')+'\n\n';
+  if(data.key_concepts)txt+='=== KEY CONCEPTS ===\n\n'+data.key_concepts.map(c=>`${c.term}: ${c.definition}`).join('\n')+'\n\n';
+  if(data.revision_cards)txt+='=== REVISION CARDS ===\n\n'+data.revision_cards.map((c,i)=>`${i+1}. ${c.point}`).join('\n');
+  save(new Blob([txt],{type:'text/plain'}),'flashcards.txt');
+  toast('TXT downloaded!');
+}
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+</script>
+</body>
+</html>
